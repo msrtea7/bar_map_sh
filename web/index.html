@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>上海行政区划 · 静安酒吧分布</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/maps.black/maps.black-component.js" type="module"></script>
+</head>
+<body>
+  <!-- 底图：maps.black 组件（protomaps light，偏素雅的北欧灰白） -->
+  <maps-black
+    id="map"
+    loading="eager"
+    zoom="11.6"
+    lat="31.23"
+    lon="121.47"
+    mapstyle="openstreetmap-openmaptiles/cartodb/positron"
+    loader="pmtiles"
+    cooperativegestures="false"
+    navigationcontrol="false"></maps-black>
+
+  <!-- 区名标签（由 app.js 投影到地图上） -->
+  <div id="labels" aria-hidden="true"></div>
+
+  <!-- 搜索：行政区 / 酒吧名 / 地址 / 类型 -->
+  <div class="search">
+    <div class="bar">
+      <button type="button" class="toggle" aria-label="搜索">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" aria-label="搜索">
+    </div>
+    <ul id="results" class="results" hidden></ul>
+  </div>
+
+  <!-- 加载错误提示 -->
+  <div id="status" class="status" hidden></div>
+
+  <!-- 悬停提示 -->
+  <div id="tip" class="tip" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

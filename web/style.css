@@ -1,0 +1,213 @@
+/* 北欧极简：灰白纸感 · 石板蓝 · 一抹赤陶色点缀 */
+:root {
+  --ink: #1f2b30;
+  --muted: #7d8789;
+  --line: rgba(31, 43, 48, 0.08);
+  --paper: rgba(248, 248, 245, 0.88);
+  --slate: #2e4a5c;
+  --accent: #c4553a;
+  font-family: "PingFang SC", "Helvetica Neue", -apple-system, system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #eef0ec;
+}
+
+/* 地图铺满整个屏幕 */
+maps-black {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  min-height: 0;
+}
+
+/* 区名标签 */
+#labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.lbl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: #66737a;
+  translate: -50% -50%;
+  will-change: transform;
+  text-shadow: 0 0 4px rgba(248, 248, 245, 0.9), 0 0 2px rgba(248, 248, 245, 0.9);
+}
+.lbl.jingan {
+  color: var(--slate);
+  font-size: 12px;
+  font-weight: 600;
+  translate: -50% -250%;
+}
+.lbl.jingan em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--accent);
+  margin-left: 4px;
+}
+
+/* 搜索：默认只有一个图标，点击后展开输入框 */
+.search {
+  position: fixed;
+  top: 24px;
+  left: 24px;
+  width: min(340px, calc(100vw - 24px));
+  z-index: 5;
+}
+.search .bar {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(31, 43, 48, 0.9);
+  overflow: hidden;
+  transition: width 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.search.open .bar { width: 100%; }
+.search .toggle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(248, 248, 245, 0.6);
+  cursor: pointer;
+}
+.search .toggle:hover { color: #f8f8f5; }
+.search input {
+  position: absolute;
+  left: 44px;
+  top: 0;
+  right: 0;
+  height: 44px;
+  padding: 0 14px 0 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: #f8f8f5;
+  caret-color: #f8f8f5;
+  outline: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.search.open input {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.2s 0.1s;
+}
+
+/* 搜索结果 */
+.results {
+  margin: 8px 0 0;
+  padding: 6px;
+  list-style: none;
+  max-height: 380px;
+  overflow-y: auto;
+  border-radius: 14px;
+  background: rgba(31, 43, 48, 0.92);
+}
+.results[hidden] { display: none; }
+.results li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.results li { color: #f8f8f5; }
+.results li:hover { background: rgba(255, 255, 255, 0.08); }
+.results li b {
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.results li span {
+  flex: none;
+  max-width: 45%;
+  font-size: 11px;
+  color: rgba(248, 248, 245, 0.55);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.results li.empty { color: rgba(248, 248, 245, 0.55); cursor: default; }
+.results li.empty:hover { background: none; }
+
+/* 状态 / 错误提示 */
+.status {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  translate: -50% 0;
+  max-width: 90vw;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 12px;
+  color: var(--accent);
+  box-shadow: 0 10px 24px -14px rgba(20, 30, 35, 0.35);
+  z-index: 8;
+}
+.status[hidden] { display: none; }
+
+/* 悬停提示 */
+.tip {
+  position: fixed;
+  z-index: 6;
+  pointer-events: none;
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 28px -12px rgba(20, 30, 35, 0.35);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.55;
+  transform: translate(16px, -50%);
+}
+.tip[hidden] { display: none; }
+.tip strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.tip .meta { color: var(--accent); font-size: 11px; }
+.tip .addr, .tip .tel { color: #5d696e; }
+
+/* 手机：搜索贴顶部左上 */
+@media (max-width: 720px) {
+  .search {
+    top: 12px;
+    left: 12px;
+  }
+}
