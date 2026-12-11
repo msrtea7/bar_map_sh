@@ -1,0 +1,4 @@
+poi_id,action,district,name,address,lng,lat,type,tel,note,source
+B0H2PCRVY9,add,长宁区,武宫,武夷路320弄A105号,121.424244,31.212842,餐饮服务;外国餐厅;西餐厅(综合风味),,高德分类为西餐厅，用户确认为酒吧，手动补录,高德 v5 place/text 查询
+B0K6HH78D9,add,静安区,四和SIHE,襄阳北路47弄1号襄乐大厦F4层,121.454775,31.220025,体育休闲服务;体育休闲服务场所;体育休闲服务场所,,高德分类非酒吧（080304），手动补录；外部资料为 Whisky&Cocktail Bar,高德 v5 place/text 查询
+B0M3UUQSHB,add,徐汇区,Bar Anthem,永嘉路280号4号楼201室,121.458248,31.209300,威士忌吧,,高德 App 有、Web API 未收录，手动补录,高德 App 短链展开

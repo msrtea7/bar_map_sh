@@ -5,7 +5,7 @@
     uv run main.py 长宁 杨浦 黄浦 徐汇     # 只抓指定区（区名 / adcode / 拼音都行）
     uv run main.py --force               # 忽略已有 CSV，重抓
     uv run main.py --skip-districts      # 不动 data/shanghai_districts.*
-    uv run main.py --reproject           # 不调 API，只给已有 CSV 补 WGS-84 两列
+    uv run main.py --reproject           # 不调 API，给已有 CSV 应用 data/overrides.csv 并补 WGS-84 两列
 
 输出（每区一份）：
     data/<拼音>_bars.csv
@@ -236,9 +236,55 @@ def fetch_bars(adcode: str):
                 }
             )
     df = pd.DataFrame(rows, columns=["id", "name", "address", "lng", "lat", "type", "tel", "matched"])
+    df = apply_overrides(df, adcode)
     df = df.sort_values("name").reset_index(drop=True)
     df = add_wgs84(df)
     df.to_csv(DATA / f"{slug}_bars.csv", index=False)
+    return df
+
+
+# ---------- 手动覆盖：data/overrides.csv（以高德 POI id 为主键） ----------
+OVERRIDES = DATA / "overrides.csv"
+ADCODE_BY_NAME = {name: adcode for adcode, (name, _) in DISTRICTS.items()}
+
+
+def apply_overrides(df: pd.DataFrame, adcode: str) -> pd.DataFrame:
+    """按 overrides.csv 增删改。
+
+    add    : 不存在则新增（需 name/lng/lat）；已存在则用非空字段覆盖。只处理 district 所在区。
+    update : 同 add，但该 id 必须已存在。
+    remove : 按 id 删除，所有区都检查，重跑后不会复活。
+    """
+    if not OVERRIDES.exists():
+        return df
+    ov = pd.read_csv(OVERRIDES, dtype=str).fillna("")
+    cols = list(df.columns)
+    for _, o in ov.iterrows():
+        pid, action = o["poi_id"].strip(), o["action"].strip()
+        if not pid:
+            continue
+        if action == "remove":
+            df = df[df["id"] != pid]
+            continue
+        if ADCODE_BY_NAME.get(o["district"].strip()) != adcode:
+            continue
+        if action not in ("add", "update"):
+            raise ValueError(f"overrides.csv 未知 action：{action}（{pid}）")
+        exists = (df["id"] == pid).any()
+        if action == "update" and not exists:
+            raise ValueError(f"overrides.csv 的 update 找不到 id：{pid}")
+        fields = {"name": o["name"], "address": o["address"], "type": o["type"], "tel": o["tel"]}
+        if exists:
+            i = df.index[df["id"] == pid][0]
+            for k, v in fields.items():
+                if v:
+                    df.loc[i, k] = v
+            for k in ("lng", "lat"):
+                if o[k]:
+                    df.loc[i, k] = float(o[k])
+        else:
+            row = {"id": pid, "matched": "manual", **fields, "lng": float(o["lng"]), "lat": float(o["lat"])}
+            df = pd.concat([df, pd.DataFrame([row])[cols]], ignore_index=True)
     return df
 
 
@@ -258,7 +304,10 @@ def reproject(adcodes):
         if not path.exists():
             print(f"  {name}：还没有 CSV，跳过", flush=True)
             continue
-        df = pd.read_csv(path).drop(columns=["wgs84_lng", "wgs84_lat"], errors="ignore")
+        str_cols = {c: str for c in ("id", "name", "address", "type", "tel", "matched")}
+        df = pd.read_csv(path, dtype=str_cols).drop(columns=["wgs84_lng", "wgs84_lat"], errors="ignore")
+        df["lng"], df["lat"] = df["lng"].astype(float), df["lat"].astype(float)
+        df = apply_overrides(df, adcode)
         add_wgs84(df).to_csv(path, index=False)
         print(f"  {name}：{len(df)} 条 -> {path}", flush=True)
 
