@@ -9,7 +9,7 @@ from pathlib import Path
 import requests
 
 BASE = "https://restapi.amap.com"
-ENV_FILE = Path(__file__).with_name(".env")
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"  # 项目根目录的 .env
 INTERVAL = 0.35  # 高德 Web 服务默认 3 QPS
 QPS_ERRORS = {"10019", "10020", "10021", "10029"}
 

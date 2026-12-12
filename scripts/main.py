@@ -1,11 +1,11 @@
 """上海酒吧 POI 采集：每个区一份 CSV。
 
 用法：
-    uv run main.py                       # 抓全部 16 个区
-    uv run main.py 长宁 杨浦 黄浦 徐汇     # 只抓指定区（区名 / adcode / 拼音都行）
-    uv run main.py --force               # 忽略已有 CSV，重抓
-    uv run main.py --skip-districts      # 不动 data/shanghai_districts.*
-    uv run main.py --reproject           # 不调 API，给已有 CSV 应用 data/overrides.csv 并补 WGS-84 两列
+    uv run scripts/main.py                       # 抓全部 16 个区
+    uv run scripts/main.py 长宁 杨浦 黄浦 徐汇     # 只抓指定区（区名 / adcode / 拼音都行）
+    uv run scripts/main.py --force               # 忽略已有 CSV，重抓
+    uv run scripts/main.py --skip-districts      # 不动 data/shanghai_districts.*
+    uv run scripts/main.py --reproject           # 不调 API，给已有 CSV 应用 data/overrides.csv 并补 WGS-84 两列
 
 输出（每区一份）：
     data/<拼音>_bars.csv
@@ -24,7 +24,8 @@ import pandas as pd
 
 from amap import get
 
-DATA = Path("data")
+# 以脚本位置为基准（scripts/ 的上一级 = 项目根），不依赖当前工作目录
+DATA = Path(__file__).resolve().parent.parent / "data"
 
 # adcode -> (区名, 文件名拼音)
 DISTRICTS = {

@@ -1,14 +1,14 @@
-// 上海行政区划 + 静安酒吧分布 · 可视化
-// 数据来自上级目录 ../data（需从项目根目录用 server.py 起本地服务，见 README）
+// 上海行政区划 + 酒吧分布（焦点区：静安）· 可视化
+// 数据来自上级目录 ../data（需从项目根目录用 npm start 起本地服务，见 README）
 
-const JINGAN = "310106";            // 静安区 adcode
-const BAR_GRAY = "#2b2b2b";      // 酒吧点：灰度
-const SLATE = "#2e4a5c";
+// 焦点区（原静安）：数据已扩到全部 16 区，但仍以静安为视觉焦点（更深填充 + 更大字号标签）
+const FOCUS_ADCODE = "310106";
+const BAR_GRAY = "rgba(102, 102, 102, 0.85)";  // 酒吧点：与 style.css 的 --color-dark 同一深灰
 // 每个区一种颜色（16 色，相邻区颜色不重复）；填色透明度可调
 const PALETTE = ["#e07a5f", "#3d9970", "#5b8def", "#f2cc8f", "#9b6bcc", "#e9a3c9", "#4fb3bf", "#a3c45a", "#f4a259", "#6d8fa3", "#c9b458", "#8c5e58", "#78c2a4", "#b5838d", "#86a8e7", "#cbd18f"];
 const CORE_CENTER = [121.47, 31.23];  // 上海核心区（WGS-84）
 const FILL_OPACITY = 0.3;
-const JINGAN_OPACITY = 0.42;
+const FOCUS_OPACITY = 0.42;
 
 // ----- 酒吧点与名称标签 -----
 // 点的半径随缩放变化：缩小时克制，名称才是主角（[缩放级别, 半径 px]）
@@ -149,7 +149,8 @@ async function loadBars() {
       }
       const rows = parseCSV(await res.text());
       return rows
-        .map((r) => ({ ...r, lng: parseFloat(r.lng), lat: parseFloat(r.lat) }))
+        // 直接用 main.py 预转好的 WGS-84 坐标（CSV 的 lng/lat 是高德 GCJ-02，留给高德底图用）
+        .map((r) => ({ ...r, lng: parseFloat(r.wgs84_lng), lat: parseFloat(r.wgs84_lat) }))
         .filter((r) => Number.isFinite(r.lng) && Number.isFinite(r.lat))
         .map((r) => ({
           type: "Feature",
@@ -162,7 +163,7 @@ async function loadBars() {
             src: r.matched.startsWith("type:") ? "main" : "kw",
             manual: r.matched === "manual",
           },
-          geometry: { type: "Point", coordinates: gcj02ToWgs84(r.lng, r.lat) },
+          geometry: { type: "Point", coordinates: [r.lng, r.lat] },
         }));
     }),
   );
@@ -183,7 +184,7 @@ const barHtml = (p) => `<strong>${esc(p.name)}</strong>
 function waitForMap(el, timeoutMs = 20000) {
   if (el.map) return Promise.resolve(el.map);
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("地图组件初始化超时（请确认已用 server.py 启动本地服务）")), timeoutMs);
+    const timer = setTimeout(() => reject(new Error("地图组件初始化超时（请确认已用 npm start 启动本地服务）")), timeoutMs);
     el.addEventListener("map", (e) => {
       clearTimeout(timer);
       resolve(e.detail?.map ?? el.map);
@@ -240,13 +241,13 @@ async function main() {
   map.addSource("districts", { type: "geojson", data: districts });
   map.addSource("bars", { type: "geojson", data: bars });
 
-  const isJG = ["==", ["get", "adcode"], JINGAN];
-  // 区划：每区一色纯填充，无描边；静安略深
+  const focusFilter = ["==", ["get", "adcode"], FOCUS_ADCODE];
+  // 区划：每区一色纯填充，无描边；焦点区（静安）略深
   map.addLayer({
     id: "district-fill", type: "fill", source: "districts",
     paint: {
       "fill-color": ["get", "color"],
-      "fill-opacity": ["case", isJG, JINGAN_OPACITY, FILL_OPACITY],
+      "fill-opacity": ["case", focusFilter, FOCUS_OPACITY, FILL_OPACITY],
     },
   });
 
@@ -254,11 +255,11 @@ async function main() {
   const radius = BAR_RADIUS_EXPR;
   map.addLayer({
     id: "bars-kw", type: "circle", source: "bars", filter: ["==", ["get", "src"], "kw"],
-    paint: { "circle-color": "#fafafa", "circle-stroke-color": BAR_GRAY, "circle-stroke-width": 1.4, "circle-radius": radius },
+    paint: { "circle-color": "#fafafa", "circle-radius": radius },
   });
   map.addLayer({
     id: "bars-main", type: "circle", source: "bars", filter: ["==", ["get", "src"], "main"],
-    paint: { "circle-color": BAR_GRAY, "circle-stroke-color": "#fff", "circle-stroke-width": 1, "circle-radius": radius, "circle-opacity": 0.95 },
+    paint: { "circle-color": BAR_GRAY, "circle-radius": radius, "circle-opacity": 0.95 },
   });
 
   // ----- 区名标签（DOM，随地图移动投影） -----
@@ -266,11 +267,11 @@ async function main() {
   bars.features.forEach((f) => { barCount[f.properties.adcode] = (barCount[f.properties.adcode] || 0) + 1; });
   const labelBox = document.getElementById("labels");
   const labels = districts.features.map((f) => {
-    const isJg = f.properties.adcode === JINGAN;
+    const isFocus = f.properties.adcode === FOCUS_ADCODE;
     const n = barCount[f.properties.adcode] || 0;
     const b = bboxOf(f.geometry.coordinates);
     const span = document.createElement("span");
-    span.className = "lbl" + (isJg ? " jingan" : "");
+    span.className = "lbl" + (isFocus ? " focus" : "");
     span.innerHTML = esc(f.properties.name) + (n ? `<em>${n}</em>` : "");
     labelBox.appendChild(span);
     return { span, lngLat: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] };
@@ -326,7 +327,7 @@ async function main() {
       text: span.textContent,
       font: `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`,
       size: parseFloat(cs.fontSize),
-      jingan: span.classList.contains("jingan"),
+      focus: span.classList.contains("focus"),
       lngLat,
     };
   });
@@ -363,8 +364,8 @@ async function main() {
       const [wx, wy] = worldPx(o.lngLat, band);
       const w = measure(o.text, o.font);
       const h = o.size;
-      // 静安的标签是 translate(-50%, -250%)，其余是 (-50%, -50%)
-      const top = o.jingan ? wy - 2.5 * h : wy - h / 2;
+      // 焦点区的标签是 translate(-50%, -250%)，其余是 (-50%, -50%)
+      const top = o.focus ? wy - 2.5 * h : wy - h / 2;
       grid.add([wx - w / 2, top, wx + w / 2, top + h]);
     }
     const dir = new Int8Array(barItems.length).fill(-1);
@@ -551,6 +552,6 @@ async function main() {
 main().catch((err) => {
   console.error(err);
   const status = document.getElementById("status");
-  status.textContent = "加载失败：" + err.message + "（请用 python3 server.py 启动本地服务后访问 web/index.html）";
+  status.textContent = "加载失败：" + err.message + "（请用 npm start 启动本地服务后访问 web/index.html）";
   status.hidden = false;
 });
